@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Plate Tectonics Simulator</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Explore tectonic plate boundaries with our interactive, animated simulator. Learn about divergent, convergent, and transform boundaries with 60 FPS visual simulations.">
+  <meta name="keywords" content="plate tectonics, divergent boundary, convergent boundary, transform boundary, subduction zone, earthquakes, volcanoes, science simulation">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #131a2c;
+      --bg-panel: rgba(19, 26, 44, 0.7);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      
+      --accent-blue: #3b82f6;
+      --accent-blue-glow: rgba(59, 130, 246, 0.35);
+      --accent-orange: #f97316;
+      --accent-orange-glow: rgba(249, 115, 22, 0.35);
+      --accent-red: #ef4444;
+      --accent-red-glow: rgba(239, 68, 68, 0.35);
+      --accent-green: #10b981;
+      --accent-green-glow: rgba(16, 185, 129, 0.35);
+      
+      --font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-family);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273554;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4e75;
+    }
+
+    header.app-header {
+      padding: 1.25rem 2rem;
+      background: rgba(11, 15, 25, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px var(--accent-orange-glow);
+    }
+
+    .logo-icon svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: white;
+    }
+
+    .logo-text h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text span {
+      font-size: 0.75rem;
+      color: var(--accent-orange);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      display: block;
+      margin-top: -2px;
+    }
+
+    /* Main Dashboard Layout */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      flex-grow: 1;
+      height: calc(100vh - 73px);
+      overflow: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+        overflow: visible;
+      }
+    }
+
+    /* Sidebar Styles */
+    .sidebar {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 1.5rem;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        max-height: 500px;
+      }
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Tab controls */
+    .tabs-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-family);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      transform: translateY(-2px);
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+      box-shadow: 0 4px 20px var(--tab-glow, var(--accent-blue-glow));
+      border-color: var(--tab-color, var(--accent-blue));
+      background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    }
+
+    .tab-btn.active svg {
+      stroke: var(--tab-color, var(--accent-blue));
+    }
+
+    .tab-btn svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      stroke: var(--text-secondary);
+      stroke-width: 2px;
+      fill: none;
+      transition: stroke 0.3s;
+    }
+
+    /* Sub-tabs for convergent types */
+    .sub-tabs-container {
+      display: none;
+      padding-left: 1rem;
+      margin-top: -0.25rem;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-left: 2px solid rgba(255, 255, 255, 0.05);
+      margin-left: 1.6rem;
+    }
+
+    .sub-tabs-container.show {
+      display: flex;
+    }
+
+    .sub-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-family);
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .sub-tab-btn:hover {
+      color: var(--text-primary);
+      padding-left: 0.9rem;
+    }
+
+    .sub-tab-btn.active {
+      color: var(--accent-orange);
+      font-weight: 600;
+    }
+
+    /* Glassmorphism Panels */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Simulator Controls UI */
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Range slider styling */
+    .slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #1f2a45;
+      outline: none;
+      margin-top: 0.5rem;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent-blue-glow);
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Toggle Switch Styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-toggle {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #1f2a45;
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider-toggle:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider-toggle {
+      background-color: var(--accent-blue);
+    }
+
+    input:checked + .slider-toggle:before {
+      transform: translateX(20px);
+    }
+
+    /* Action Buttons */
+    .action-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--btn-color-start, #3b82f6), var(--btn-color-end, #1d4ed8));
+      border: none;
+      color: white;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      font-family: var(--font-family);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px var(--btn-glow, rgba(59, 130, 246, 0.3));
+      margin-top: 0.75rem;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .action-btn svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      fill: currentColor;
+    }
+
+    /* Info panel text styles */
+    .info-card h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: white;
+    }
+
+    .info-tag {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      background: var(--tag-bg, rgba(59, 130, 246, 0.15));
+      color: var(--tag-color, var(--accent-blue));
+      border: 1px solid var(--tag-border, rgba(59, 130, 246, 0.25));
+    }
+
+    .info-description {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding-left: 0.75rem;
+      border-left: 2px solid var(--accent-color, var(--accent-blue));
+    }
+
+    .info-item-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .info-item-value {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* Interactive Quiz Section */
+    .quiz-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .quiz-question {
+      font-size: 0.95rem;
+      font-weight: 500;
+      line-height: 1.4;
+      color: white;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+
+    .quiz-option-btn {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-family);
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .quiz-option-btn:hover {
+      background: rgba(255,255,255,0.05);
+      color: var(--text-primary);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .quiz-option-btn.correct {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: var(--accent-green);
+      color: #34d399;
+      font-weight: 500;
+    }
+
+    .quiz-option-btn.incorrect {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: var(--accent-red);
+      color: #f87171;
+    }
+
+    .quiz-feedback {
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--text-secondary);
+      padding: 0.75rem;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.02);
+      border-left: 3px solid var(--accent-blue);
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-score-card {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .quiz-score-val {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent-orange);
+      text-shadow: 0 0 15px var(--accent-orange-glow);
+    }
+
+    /* Simulation Viewport Area */
+    .viewport-container {
+      display: flex;
+      flex-direction: column;
+      background: #090c14;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .viewport-container {
+        height: 60vh;
+        min-height: 400px;
+      }
+    }
+
+    .viewport-header {
+      padding: 1rem 1.5rem;
+      background: rgba(11, 15, 25, 0.5);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .viewport-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .viewport-status {
+      font-size: 0.8rem;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--accent-green);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .viewport-status.earthquake {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.25);
+      color: var(--accent-red);
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.6; }
+      to { opacity: 1; }
+    }
+
+    .canvas-container {
+      position: relative;
+      flex-grow: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Simulation HUD elements */
+    .hud-element {
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stress-meter-hud {
+      top: 1.25rem;
+      right: 1.25rem;
+      background: rgba(9, 12, 20, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      width: 180px;
+      display: none;
+    }
+
+    .stress-meter-hud.show {
+      display: block;
+    }
+
+    .stress-bar-outer {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 4px;
+      margin-top: 0.4rem;
+      overflow: hidden;
+    }
+
+    .stress-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, var(--accent-blue), var(--accent-red));
+      border-radius: 4px;
+      transition: width 0.1s ease-out;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    }
+
+    .legend-hud {
+      bottom: 1.25rem;
+      left: 1.25rem;
+      background: rgba(9, 12, 20, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .info-tooltip {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: white;
+      max-width: 200px;
+      pointer-events: none;
+      display: none;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="logo-container">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12C20,13.8 19.4,15.4 18.4,16.8L12.5,10.9L15,8.4L12.5,5.9L10,8.4L11,9.4L5.1,15.3C4.4,14.3 4,13.2 4,12A8,8 0 0,1 12,4M12,18A6,6 0 0,0 18,12C18,10.8 17.6,9.7 16.9,8.7L11,14.6L12,15.6L9.5,18.1L7,15.6L9.5,13.1L3.6,7.2C4.6,6.2 6.2,5.6 8,5.6A6,6 0 0,0 14,11.6L19.4,6.2C20,7.9 20,9.8 19.4,11.5L14,16.9C13.8,17.2 13.4,17.4 13,17.4A6,6 0 0,0 12,18Z" />
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>PLATE BOUNDARIES</h1>
+        <span>Interactive Simulator</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dashboard -->
+  <main class="dashboard">
+    
+    <!-- Left Sidebar: Controls & Info -->
+    <aside class="sidebar">
+      
+      <!-- Tab Selection -->
+      <div>
+        <h3 class="section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+          Boundary Type
+        </h3>
+        <div class="tabs-vertical">
+          <button class="tab-btn active" id="tab-divergent" onclick="selectBoundary('divergent')">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5 L3 10 L8 15 M3 10 L13 10 M16 9 L21 14 L16 19 M21 14 L11 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Divergent Boundary
+          </button>
+          
+          <button class="tab-btn" id="tab-convergent" onclick="selectBoundary('convergent')">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9 L8 14 L3 19 M8 14 L2 14 M21 5 L16 10 L21 15 M16 10 L22 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Convergent Boundary
+          </button>
+          
+          <!-- Sub-tabs for convergent -->
+          <div class="sub-tabs-container" id="convergent-subs">
+            <button class="sub-tab-btn active" id="sub-subduction" onclick="selectConvergentType('subduction')">Subduction (Ocean-Continent)</button>
+            <button class="sub-tab-btn" id="sub-collision" onclick="selectConvergentType('collision')">Collision (Continent-Continent)</button>
+          </div>
+
+          <button class="tab-btn" id="tab-transform" onclick="selectBoundary('transform')">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 8 L20 8 M20 8 L16 4 M20 16 L4 16 M4 16 L8 20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Transform Boundary
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Panel -->
+      <div class="panel">
+        <h3 class="section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          Simulation Controls
+        </h3>
+        
+        <div class="control-row">
+          <span class="control-label" id="btn-play-pause-label">
+            Play / Pause Simulation
+          </span>
+          <button class="switch-btn" id="btn-play-pause" onclick="togglePlayState()" style="background: none; border: none; cursor: pointer;">
+            <label class="switch">
+              <input type="checkbox" id="play-switch" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </button>
+        </div>
+
+        <div style="margin-bottom: 1.25rem;">
+          <div class="control-row" style="margin-bottom: 0.25rem;">
+            <span class="control-label">Simulation Speed</span>
+            <span id="speed-val" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-blue);">1.0x</span>
+          </div>
+          <input type="range" min="0.1" max="2.5" step="0.1" value="1.0" class="slider" id="speed-slider" oninput="updateSpeed(this.value)">
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Show Force Labels</span>
+          <label class="switch">
+            <input type="checkbox" id="label-switch" checked onchange="toggleLabels(this.checked)">
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+
+        <div class="control-row" id="convection-control-row">
+          <span class="control-label">Convection Currents</span>
+          <label class="switch">
+            <input type="checkbox" id="convection-switch" checked onchange="toggleConvection(this.checked)">
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+
+        <!-- Special actions buttons -->
+        <button class="action-btn" id="action-trigger" onclick="triggerAction()">
+          <svg viewBox="0 0 24 24">
+            <path d="M12,2L1,21H23L12,2M12,6L19.53,19H4.47L12,6M11,10V14H13V10H11M11,16V18H13V16H11Z"/>
+          </svg>
+          <span>Trigger Seismic Event</span>
+        </button>
+      </div>
+
+      <!-- Educational Content Card -->
+      <div class="panel info-card">
+        <span class="info-tag" id="info-tag-text">Divergent</span>
+        <h2 id="info-title">Mid-Oceanic Ridge Formation</h2>
+        <p class="info-description" id="info-desc">
+          At divergent boundaries, tectonic plates pull apart from each other. Hot magma rises from the deep mantle, filling the widening rift. As it hits the cold ocean water, it cools and solidifies, building fresh oceanic crust.
+        </p>
+        <div class="info-list">
+          <div class="info-item" style="--accent-color: var(--accent-blue)">
+            <span class="info-item-label">Stress Force</span>
+            <span class="info-item-value" id="info-stress">Tension (Pulling Apart)</span>
+          </div>
+          <div class="info-item" style="--accent-color: var(--accent-orange)">
+            <span class="info-item-label">Geological Structures</span>
+            <span class="info-item-value" id="info-features">Rift Valleys, Mid-Oceanic Ridges, Fissures</span>
+          </div>
+          <div class="info-item" style="--accent-color: var(--accent-green)">
+            <span class="info-item-label">Real-World Examples</span>
+            <span class="info-item-value" id="info-examples">Mid-Atlantic Ridge, East African Rift Valley</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tectonic Quiz Section -->
+      <div class="panel">
+        <h3 class="section-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"></path></svg>
+          Quick Learning Quiz
+        </h3>
+        <div class="quiz-container" id="quiz-container">
+          <!-- Quiz steps injected dynamically by JS -->
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Right Content Area: Canvas Viewport -->
+    <section class="viewport-container">
+      
+      <!-- Top Bar of Viewport -->
+      <div class="viewport-header">
+        <div class="viewport-title" id="viewport-title">
+          Divergent Boundary Cross-Section
+        </div>
+        <div class="viewport-status" id="viewport-status">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"></circle></svg>
+          <span id="viewport-status-text">Creating Crust</span>
+        </div>
+      </div>
+
+      <!-- Simulation Display Area -->
+      <div class="canvas-container" id="canvas-container">
+        <!-- Stress HUD (for Transform Boundary) -->
+        <div class="stress-meter-hud hud-element" id="stress-meter-hud">
+          <div class="control-row" style="margin-bottom: 0;">
+            <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 1px; color: var(--text-secondary);">Fault Shear Stress</span>
+            <span id="stress-percent-val" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-red);">0%</span>
+          </div>
+          <div class="stress-bar-outer">
+            <div class="stress-bar-inner" id="stress-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Legend HUD -->
+        <div class="legend-hud hud-element" id="legend-hud">
+          <div class="legend-item">
+            <div class="legend-color" style="background: #3b82f6;"></div>
+            <span>Oceanic Crust</span>
+          </div>
+          <div class="legend-item" id="legend-continental" style="display: none;">
+            <div class="legend-color" style="background: #a16207;"></div>
+            <span>Continental Crust</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #64748b;"></div>
+            <span>Lithosphere Mantle</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #b91c1c;"></div>
+            <span>Asthenosphere (Magma)</span>
+          </div>
+        </div>
+
+        <canvas id="tectonics-canvas"></canvas>
+      </div>
+
+      <!-- Tooltip -->
+      <div class="info-tooltip" id="info-tooltip"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- APP STATE ---
+    const state = {
+      activeBoundary: 'divergent', // divergent, convergent, transform
+      convergentType: 'subduction', // subduction, collision
+      isPlaying: true,
+      speed: 1.0,
+      showConvection: true,
+      showLabels: true,
+      
+      // Animation timing
+      lastTime: 0,
+      timeAccumulator: 0,
+      
+      // Shaking effect (Earthquakes)
+      shakeIntensity: 0,
+      
+      // Boundary-specific states
+      divergent: {
+        offset: 0,
+      },
+      convergentSubduction: {
+        offset: 0,
+        volcanoErupting: false,
+        volcanoEruptTimer: 0,
+        volcanoLavaLevel: 0,
+        seismicActivity: 0,
+      },
+      convergentCollision: {
+        offset: 0,
+        mountainGrowHeight: 0,
+        thrustOffset: 0,
+      },
+      transform: {
+        slipOffset: 0,
+        targetSlipOffset: 0,
+        lockedSlipOffset: 0,
+        stress: 0, // 0 to 1
+        isSlipping: false,
+        slipProgress: 0,
+        resetTimer: 0,
+        fadeResetState: 'none', // none, fading-out, fading-in
+        fadeResetTimer: 0,
+        fadeResetOpacity: 1.0,
+        features: [] // Roads, fences, rivers crossing the fault
+      },
+      
+      // Particle systems
+      particles: [],
+      seismicWaves: [],
+      
+      // Hover status
+      hoveredLabel: null
+    };
+
+    // --- CANVAS CONFIG ---
+    let canvas, ctx;
+    
+    // UI Theme Settings map for side content
+    const boundaryContentMap = {
+      divergent: {
+        tag: 'Divergent',
+        title: 'Mid-Oceanic Ridge Formation',
+        desc: 'At divergent boundaries, tectonic plates pull apart from each other. Hot magma rises from the deep mantle, filling the widening rift. As it hits the cold ocean water, it cools and solidifies, building fresh oceanic crust.',
+        stress: 'Tension (Pulling Apart)',
+        features: 'Rift Valleys, Mid-Oceanic Ridges, Fissures',
+        examples: 'Mid-Atlantic Ridge, East African Rift Valley',
+        btnText: 'Trigger Rift Shaking',
+        status: 'Creating Crust',
+        statusClass: '',
+        tabColor: '#3b82f6',
+        tabGlow: 'rgba(59, 130, 246, 0.35)',
+        accentColor: '#3b82f6'
+      },
+      convergentSubduction: {
+        tag: 'Convergent',
+        title: 'Subduction Zone & Volcanic Arc',
+        desc: 'Here, a dense oceanic plate collides with a lighter continental plate. The oceanic plate is pushed down into the mantle (subducts). Friction and heating melt the sinking plate, generating magma that climbs up to feed a chain of active coastal volcanoes.',
+        stress: 'Compression (Pushing Together)',
+        features: 'Deep-Ocean Trenches, Volcanic Arcs, Subduction Slab',
+        examples: 'Cascade Range, Andes Mountain Range, Mariana Trench',
+        btnText: 'Trigger Volcanic Eruption',
+        status: 'Subducting Slab',
+        statusClass: '',
+        tabColor: '#f97316',
+        tabGlow: 'rgba(249, 115, 22, 0.35)',
+        accentColor: '#f97316'
+      },
+      convergentCollision: {
+        tag: 'Convergent',
+        title: 'Continental Mountain Building',
+        desc: 'When two buoyant continental plates crash, neither is dense enough to subduct. Instead, they smash, buckle, and fold upward into massive mountain ranges. The crust thickens immensely, pushing both high into the sky and deep into the mantle.',
+        stress: 'Compression (Pushing Together)',
+        features: 'Mountain Ranges, Fold Mountains, Crustal Roots',
+        examples: 'Himalaya Mountain Range, Swiss Alps',
+        btnText: 'Trigger Mountain Fault Slip',
+        status: 'Uplifting Crust',
+        statusClass: '',
+        tabColor: '#f97316',
+        tabGlow: 'rgba(249, 115, 22, 0.35)',
+        accentColor: '#f97316'
+      },
+      transform: {
+        tag: 'Transform',
+        title: 'Strike-Slip Fault Shearing',
+        desc: 'At transform boundaries, tectonic plates slide past each other horizontally. Heavy friction locks the plates, causing stress to accumulate. When this stress overcomes the friction, the fault slips violently, triggering major earthquakes.',
+        stress: 'Shear (Sliding Horizontally)',
+        features: 'Fault Lines, Linear Valleys, Sheared Landforms',
+        examples: 'San Andreas Fault (California), Alpine Fault (New Zealand)',
+        btnText: 'Force Shear Slip (Earthquake)',
+        status: 'Friction Locked',
+        statusClass: '',
+        tabColor: '#ef4444',
+        tabGlow: 'rgba(239, 68, 68, 0.35)',
+        accentColor: '#ef4444'
+      }
+    };
+
+    // Label coordinates for interaction hotspots
+    let labelsHotspots = [];
+
+    // --- SETUP & EVENT LISTENERS ---
+    window.addEventListener('DOMContentLoaded', () => {
+      canvas = document.getElementById('tectonics-canvas');
+      ctx = canvas.getContext('2d');
+      
+      // Initialize layout
+      setupCanvas();
+      window.addEventListener('resize', setupCanvas);
+      
+      // Setup Transform features
+      resetTransformFeatures();
+      
+      // Initialize Quiz
+      initQuiz();
+      
+      // Start loop
+      requestAnimationFrame(tick);
+      
+      // Canvas hover interactions
+      canvas.addEventListener('mousemove', handleCanvasMouseMove);
+    });
+
+    function setupCanvas() {
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+      
+      // Handle high DPI screens
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      
+      ctx.resetTransform();
+      ctx.scale(dpr, dpr);
+      
+      // Render immediately to avoid blink
+      draw();
+    }
+
+    function togglePlayState() {
+      const checked = document.getElementById('play-switch').checked;
+      state.isPlaying = checked;
+    }
+
+    function updateSpeed(val) {
+      state.speed = parseFloat(val);
+      document.getElementById('speed-val').innerText = val + 'x';
+    }
+
+    function toggleConvection(checked) {
+      state.showConvection = checked;
+    }
+
+    function toggleLabels(checked) {
+      state.showLabels = checked;
+    }
+
+    // Tab toggles
+    function selectBoundary(type) {
+      state.activeBoundary = type;
+      
+      // Update UI active states
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`tab-${type}`).classList.add('active');
+      
+      const subTabs = document.getElementById('convergent-subs');
+      if (type === 'convergent') {
+        subTabs.classList.add('show');
+        // Select subduction by default when opening convergent
+        selectConvergentType(state.convergentType);
+      } else {
+        subTabs.classList.remove('show');
+        updateInfoPanel(type);
+      }
+      
+      // Reset particles & state parameters
+      state.particles = [];
+      state.seismicWaves = [];
+      state.shakeIntensity = 0;
+      
+      if (type === 'transform') {
+        state.transform.stress = 0;
+        state.transform.isSlipping = false;
+        resetTransformFeatures();
+      }
+      
+      setupHUD(type);
+    }
+
+    function selectConvergentType(type) {
+      state.convergentType = type;
+      
+      document.querySelectorAll('.sub-tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`sub-${type}`).classList.add('active');
+      
+      updateInfoPanel(`convergent${type.charAt(0).toUpperCase() + type.slice(1)}`);
+      
+      state.particles = [];
+      state.seismicWaves = [];
+      setupHUD('convergent');
+    }
+
+    function setupHUD(type) {
+      const stressMeter = document.getElementById('stress-meter-hud');
+      const legendContinental = document.getElementById('legend-continental');
+      const convectionRow = document.getElementById('convection-control-row');
+      
+      if (type === 'transform') {
+        stressMeter.classList.add('show');
+        legendContinental.style.display = 'flex';
+        convectionRow.style.display = 'none'; // Convection not shown on transform (top-down view)
+      } else {
+        stressMeter.classList.remove('show');
+        convectionRow.style.display = 'flex';
+        
+        if (type === 'convergent' && state.convergentType === 'subduction') {
+          legendContinental.style.display = 'flex';
+        } else if (type === 'convergent' && state.convergentType === 'collision') {
+          legendContinental.style.display = 'flex';
+        } else {
+          legendContinental.style.display = 'none';
+        }
+      }
+    }
+
+    function updateInfoPanel(key) {
+      const info = boundaryContentMap[key];
+      
+      document.getElementById('info-tag-text').innerText = info.tag;
+      document.getElementById('info-title').innerText = info.title;
+      document.getElementById('info-desc').innerText = info.desc;
+      document.getElementById('info-stress').innerText = info.stress;
+      document.getElementById('info-features').innerText = info.features;
+      document.getElementById('info-examples').innerText = info.examples;
+      
+      // Update UI custom action button
+      const actionBtn = document.getElementById('action-trigger');
+      actionBtn.querySelector('span').innerText = info.btnText;
+      actionBtn.removeAttribute('disabled');
+      
+      // Update info accent colors
+      document.documentElement.style.setProperty('--accent-color', info.accentColor);
+      document.documentElement.style.setProperty('--tab-color', info.tabColor);
+      document.documentElement.style.setProperty('--tab-glow', info.tabGlow);
+      
+      // Info Tags styling
+      const tag = document.getElementById('info-tag-text');
+      tag.style.setProperty('--tag-bg', `${info.accentColor}1f`);
+      tag.style.setProperty('--tag-color', info.accentColor);
+      tag.style.setProperty('--tag-border', `${info.accentColor}3f`);
+      
+      // Update top header title
+      const viewportTitleText = document.getElementById('viewport-title');
+      if (key === 'divergent') {
+        viewportTitleText.innerText = 'Divergent Boundary Cross-Section';
+      } else if (key === 'convergentSubduction') {
+        viewportTitleText.innerText = 'Convergent Boundary: Oceanic-Continental Subduction';
+      } else if (key === 'convergentCollision') {
+        viewportTitleText.innerText = 'Convergent Boundary: Continental Collision';
+      } else {
+        viewportTitleText.innerText = 'Transform Boundary (Isometric Map View)';
+      }
+      
+      updateStatusDisplay(info.status, false);
+    }
+
+    function updateStatusDisplay(text, isEarthquake) {
+      const statusEl = document.getElementById('viewport-status');
+      const statusText = document.getElementById('viewport-status-text');
+      statusText.innerText = text;
+      
+      if (isEarthquake) {
+        statusEl.classList.add('earthquake');
+      } else {
+        statusEl.classList.remove('earthquake');
+      }
+    }
+
+    // Trigger Volcano / Earthquake action
+    function triggerAction() {
+      if (state.activeBoundary === 'divergent') {
+        // Trigger rift seismic activity
+        triggerEarthquake(10);
+      } else if (state.activeBoundary === 'convergent') {
+        if (state.convergentType === 'subduction') {
+          // Trigger volcano eruption
+          state.convergentSubduction.volcanoErupting = true;
+          state.convergentSubduction.volcanoEruptTimer = 3.0; // 3 seconds
+        } else {
+          // Trigger folding earthquakes
+          triggerEarthquake(12);
+        }
+      } else if (state.activeBoundary === 'transform') {
+        // Force slip
+        if (!state.transform.isSlipping) {
+          triggerTransformSlip();
+        }
+      }
+    }
+
+    function triggerEarthquake(magnitude) {
+      state.shakeIntensity = magnitude;
+      
+      // Spawn seismic waves
+      const canvasWidth = canvas.width / (window.devicePixelRatio || 1);
+      const canvasHeight = canvas.height / (window.devicePixelRatio || 1);
+      
+      let centerX = canvasWidth / 2;
+      let centerY = canvasHeight / 2;
+      
+      if (state.activeBoundary === 'convergent' && state.convergentType === 'subduction') {
+        centerX = canvasWidth * 0.65;
+        centerY = canvasHeight * 0.65;
+      }
+      
+      spawnSeismicWave(centerX, centerY);
+      
+      updateStatusDisplay("EARTHQUAKE DETECTED", true);
+      setTimeout(() => {
+        if (state.activeBoundary === 'divergent') {
+          updateStatusDisplay("Creating Crust", false);
+        } else if (state.activeBoundary === 'convergent' && state.convergentType === 'collision') {
+          updateStatusDisplay("Uplifting Crust", false);
+        }
+      }, 2000);
+    }
+
+    function spawnSeismicWave(x, y) {
+      state.seismicWaves.push({
+        x: x,
+        y: y,
+        radius: 0,
+        alpha: 1.0,
+        maxRadius: 250,
+        color: '#f59e0b'
+      });
+      state.seismicWaves.push({
+        x: x,
+        y: y,
+        radius: -30, // Delay effect
+        alpha: 1.0,
+        maxRadius: 220,
+        color: '#ef4444'
+      });
+    }
+
+    // --- TRANSFORM SLIP MECHANISM ---
+    function resetTransformFeatures() {
+      state.transform.slipOffset = 0;
+      state.transform.targetSlipOffset = 0;
+      state.transform.lockedSlipOffset = 0;
+      state.transform.stress = 0;
+      state.transform.isSlipping = false;
+      
+      // Create features
+      state.transform.features = [
+        // A straight highway at roadY
+        { type: 'road', y: 0, color: '#334155' },
+        // A linear fence at fenceY
+        { type: 'fence', y: -45, color: '#f59e0b' },
+        // A river at riverY
+        { type: 'river', y: 45, color: '#2563eb' }
+      ];
+    }
+
+    function triggerTransformSlip() {
+      state.transform.isSlipping = true;
+      state.transform.slipProgress = 0;
+      state.transform.targetSlipOffset += 35; // Instant shear offset
+      
+      // Shake screen
+      state.shakeIntensity = 18;
+      
+      // Wave epicenter
+      const canvasWidth = canvas.width / (window.devicePixelRatio || 1);
+      const canvasHeight = canvas.height / (window.devicePixelRatio || 1);
+      spawnSeismicWave(canvasWidth / 2, canvasHeight / 2 - 20);
+      
+      updateStatusDisplay("FAULT SLIPPED! (EQ)", true);
+    }
+
+    // --- PARTICLES ENGINE ---
+    function spawnMagmaParticle(x, y, vx, vy, size, maxLife, type = 'magma') {
+      state.particles.push({
+        x: x,
+        y: y,
+        vx: vx,
+        vy: vy,
+        size: size,
+        life: 0,
+        maxLife: maxLife,
+        type: type, // magma, eruption-smoke, eruption-spark
+      });
+    }
+
+    function updateParticles(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life += dt;
+        
+        if (p.life >= p.maxLife) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+        
+        // Physics update
+        p.x += p.vx * dt * state.speed;
+        p.y += p.vy * dt * state.speed;
+        
+        // Custom behaviors
+        if (p.type === 'eruption-smoke') {
+          // Drift and expand
+          p.vx += (Math.random() - 0.5) * 5;
+          p.vy += -2 * dt; // rise slower
+          p.size += dt * 8; // expand
+        } else if (p.type === 'eruption-spark') {
+          // Gravity pull down
+          p.vy += 80 * dt;
+        } else if (p.type === 'magma') {
+          p.vx += (Math.random() - 0.5) * 2;
+        }
+      }
+    }
+
+    // --- MAIN RENDER & PHYSICS LOOP ---
+    function tick(timestamp) {
+      if (!state.lastTime) state.lastTime = timestamp;
+      let dt = (timestamp - state.lastTime) / 1000;
+      
+      // Cap dt to prevent huge jumps when tab is inactive
+      if (dt > 0.1) dt = 0.1;
+      state.lastTime = timestamp;
+
+      if (state.isPlaying) {
+        updatePhysics(dt);
+      }
+      
+      // Camera shake decay
+      if (state.shakeIntensity > 0) {
+        state.shakeIntensity -= dt * 15 * state.speed;
+        if (state.shakeIntensity < 0) state.shakeIntensity = 0;
+      }
+      
+      draw();
+      
+      requestAnimationFrame(tick);
+    }
+
+    function updatePhysics(dt) {
+      const active = state.activeBoundary;
+      
+      // Particle generator
+      if (active === 'divergent') {
+        state.divergent.offset += dt * 8 * state.speed;
+        
+        // Spawn rising magma bubbles in the center
+        const canvasWidth = canvas.width / (window.devicePixelRatio || 1);
+        const canvasHeight = canvas.height / (window.devicePixelRatio || 1);
+        const riftX = canvasWidth / 2;
+        const mantleTop = canvasHeight * 0.55;
+        
+        if (Math.random() < 0.25 * state.speed) {
+          // Bottom convection zone rising magma
+          spawnMagmaParticle(
+            riftX + (Math.random() - 0.5) * 20, 
+            canvasHeight - 30, 
+            (Math.random() - 0.5) * 5, 
+            -15 - Math.random() * 20, 
+            4 + Math.random() * 4, 
+            3.0, 
+            'magma'
+          );
+        }
+      } 
+      
+      else if (active === 'convergent') {
+        if (state.convergentType === 'subduction') {
+          state.convergentSubduction.offset += dt * 6 * state.speed;
+          
+          // Eruption handler
+          const sub = state.convergentSubduction;
+          if (sub.volcanoErupting) {
+            sub.volcanoEruptTimer -= dt * state.speed;
+            
+            const canvasWidth = canvas.width / (window.devicePixelRatio || 1);
+            const volcanoX = canvasWidth * 0.6 + 130;
+            const volcanoY = (canvas.height / (window.devicePixelRatio || 1)) * 0.45 - 28;
+            
+            // Spawn smoke and fire ash
+            if (Math.random() < 0.8 * state.speed) {
+              // Ash smoke
+              spawnMagmaParticle(
+                volcanoX, volcanoY,
+                (Math.random() - 0.5) * 15,
+                -45 - Math.random() * 40,
+                8 + Math.random() * 8,
+                2.5,
+                'eruption-smoke'
+              );
+            }
+            if (Math.random() < 0.6 * state.speed) {
+              // Lava fire sparks
+              spawnMagmaParticle(
+                volcanoX, volcanoY,
+                (Math.random() - 0.5) * 50,
+                -60 - Math.random() * 60,
+                2 + Math.random() * 3,
+                1.5,
+                'eruption-spark'
+              );
+            }
+            
+            if (sub.volcanoEruptTimer <= 0) {
+              sub.volcanoErupting = false;
+            }
+            
+            updateStatusDisplay("ACTIVE VOLCANIC ERUPTION", true);
+          } else {
+            // Safe status
+            updateStatusDisplay("Subducting Oceanic Plate", false);
+          }
+          
+          // Trigger tectonic megathrust earthquake every 12 seconds
+          sub.seismicActivity += dt * state.speed;
+          if (sub.seismicActivity >= 12) {
+            sub.seismicActivity = 0;
+            triggerEarthquake(8);
+          }
+        } 
+        
+        else if (state.convergentType === 'collision') {
+          state.convergentCollision.offset += dt * 4 * state.speed;
+          // Grow mountain range
+          if (state.convergentCollision.mountainGrowHeight < 40) {
+            state.convergentCollision.mountainGrowHeight += dt * 0.8 * state.speed;
+          }
+        }
+      } 
+      
+      else if (active === 'transform') {
+        const trans = state.transform;
+        
+        if (!trans.isSlipping && trans.fadeResetState === 'none') {
+          // Increase fault stress
+          trans.stress += dt * 0.05 * state.speed;
+          
+          // Slow locked plate background slippage (stress buildup)
+          trans.lockedSlipOffset += dt * 20 * state.speed;
+          trans.slipOffset = trans.lockedSlipOffset * 0.15; // bend offset accumulates
+          
+          // Trigger slip at 100% stress
+          if (trans.stress >= 1.0) {
+            triggerTransformSlip();
+          }
+          
+          updateStatusDisplay(`Stress Accumulating (${Math.floor(trans.stress * 100)}%)`, false);
+        } else if (trans.isSlipping) {
+          // Process slip snapback
+          trans.slipProgress += dt * 4 * state.speed;
+          
+          // Interpolate to target offset
+          trans.slipOffset = trans.slipOffset + (trans.targetSlipOffset - trans.slipOffset) * 0.25;
+          
+          if (trans.slipProgress >= 1.0) {
+            trans.isSlipping = false;
+            trans.lockedSlipOffset = trans.targetSlipOffset; // lock in the new default base position
+            trans.stress = 0;
+            
+            // Start the fade reset sequence
+            trans.fadeResetState = 'fading-out';
+            trans.fadeResetTimer = 1.0; // 1 second to fade out
+            
+            updateStatusDisplay("Fault Slipped! (EQ)", true);
+          }
+        } else if (trans.fadeResetState === 'fading-out') {
+          // Fade out the sheared features
+          trans.fadeResetTimer -= dt * 1.5 * state.speed;
+          if (trans.fadeResetTimer <= 0) {
+            // Reset offsets back to 0
+            trans.lockedSlipOffset = 0;
+            trans.targetSlipOffset = 0;
+            trans.slipOffset = 0;
+            trans.stress = 0;
+            trans.fadeResetState = 'fading-in';
+            trans.fadeResetTimer = 1.0; // 1 second to fade back in
+          }
+          updateStatusDisplay("Fault Settling", false);
+        } else if (trans.fadeResetState === 'fading-in') {
+          // Fade back in the clean straight features
+          trans.fadeResetTimer -= dt * 1.5 * state.speed;
+          if (trans.fadeResetTimer <= 0) {
+            trans.fadeResetState = 'none';
+            updateStatusDisplay("Friction Locked", false);
+          }
+        }
+        
+        // Compute opacity based on fade state
+        if (trans.fadeResetState === 'fading-out') {
+          trans.fadeResetOpacity = Math.max(0, trans.fadeResetTimer);
+        } else if (trans.fadeResetState === 'fading-in') {
+          trans.fadeResetOpacity = Math.max(0, 1.0 - trans.fadeResetTimer);
+        } else {
+          trans.fadeResetOpacity = 1.0;
+        }
+        
+        // Update stress meter DOM
+        document.getElementById('stress-percent-val').innerText = Math.floor(trans.stress * 100) + '%';
+        document.getElementById('stress-bar-fill').style.width = Math.min(100, trans.stress * 100) + '%';
+      }
+      
+      // Update particles
+      updateParticles(dt);
+      
+      // Update seismic waves
+      for (let i = state.seismicWaves.length - 1; i >= 0; i--) {
+        const w = state.seismicWaves[i];
+        w.radius += dt * 150;
+        w.alpha = 1.0 - (w.radius / w.maxRadius);
+        if (w.radius >= w.maxRadius || w.alpha <= 0) {
+          state.seismicWaves.splice(i, 1);
+        }
+      }
+    }
+
+    // --- DRAWING FUNCTIONS ---
+    function draw() {
+      // Clear viewport
+      ctx.fillStyle = '#090c14';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Apply screen shake
+      ctx.save();
+      if (state.shakeIntensity > 0) {
+        const dx = (Math.random() - 0.5) * state.shakeIntensity;
+        const dy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(dx, dy);
+      }
+      
+      // Render components
+      const active = state.activeBoundary;
+      if (active === 'divergent') {
+        drawDivergent();
+      } else if (active === 'convergent') {
+        if (state.convergentType === 'subduction') {
+          drawSubduction();
+        } else {
+          drawCollision();
+        }
+      } else if (active === 'transform') {
+        drawTransform();
+      }
+      
+      // Render global particles (magma and eruption ash)
+      drawParticles();
+      
+      // Render earthquake seismic waves
+      drawSeismicWaves();
+      
+      // Restore camera context translation
+      ctx.restore();
+      
+      // Render overlay labels (HUD annotations)
+      if (state.showLabels) {
+        drawHUDLabels();
+      }
+    }
+
+    // --- 1. DIVERGENT RENDERER ---
+    function drawDivergent() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      const cx = w / 2;
+      
+      const oceanY = h * 0.35;
+      const crustThick = 24;
+      const lithoThick = 65;
+      
+      // Asthenosphere base (Magma)
+      const mantleGradient = ctx.createLinearGradient(0, oceanY, 0, h);
+      mantleGradient.addColorStop(0, '#7f1d1d');
+      mantleGradient.addColorStop(0.5, '#450a0a');
+      mantleGradient.addColorStop(1, '#1e0505');
+      ctx.fillStyle = mantleGradient;
+      ctx.fillRect(0, oceanY, w, h - oceanY);
+      
+      // Central Magma Chamber / Rise
+      const riseGrad = ctx.createLinearGradient(cx - 60, 0, cx + 60, 0);
+      riseGrad.addColorStop(0, 'rgba(185, 28, 28, 0.4)');
+      riseGrad.addColorStop(0.5, 'rgba(239, 68, 68, 0.85)');
+      riseGrad.addColorStop(1, 'rgba(185, 28, 28, 0.4)');
+      ctx.fillStyle = riseGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 35, oceanY + 20);
+      ctx.lineTo(cx + 35, oceanY + 20);
+      ctx.lineTo(cx + 60, h);
+      ctx.lineTo(cx - 60, h);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Draw Convection Currents in Mantle
+      if (state.showConvection) {
+        drawConvectionCells(cx - 130, h * 0.72, 60, true);  // Clockwise cell
+        drawConvectionCells(cx + 130, h * 0.72, 60, false); // Counter-Clockwise cell
+      }
+      
+      // Solid/Cooling Crust blocks
+      // Left Plate
+      const leftPlateX = cx - 12;
+      ctx.save();
+      // Draw Lithospheric Mantle (slate-600)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, oceanY + crustThick, leftPlateX, lithoThick);
+      
+      // Draw Oceanic Crust
+      const leftCrustGrad = ctx.createLinearGradient(0, 0, leftPlateX, 0);
+      leftCrustGrad.addColorStop(0, '#1e3a8a'); // Cold older crust
+      leftCrustGrad.addColorStop(0.85, '#2563eb');
+      leftCrustGrad.addColorStop(1, '#f97316'); // Fresh hot crust at spreading edge
+      ctx.fillStyle = leftCrustGrad;
+      ctx.fillRect(0, oceanY, leftPlateX, crustThick);
+      
+      // Conveyor visual fractures on Left Plate
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      const leftMove = state.divergent.offset % 120;
+      for (let fx = leftPlateX - leftMove; fx > 0; fx -= 120) {
+        ctx.beginPath();
+        ctx.moveTo(fx, oceanY);
+        ctx.lineTo(fx - 10, oceanY + crustThick + lithoThick);
+        ctx.stroke();
+      }
+      ctx.restore();
+      
+      // Right Plate
+      const rightPlateX = cx + 12;
+      ctx.save();
+      // Draw Lithospheric Mantle
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(rightPlateX, oceanY + crustThick, w - rightPlateX, lithoThick);
+      
+      // Draw Oceanic Crust
+      const rightCrustGrad = ctx.createLinearGradient(rightPlateX, 0, w, 0);
+      rightCrustGrad.addColorStop(0, '#f97316'); // Hot spreading edge
+      rightCrustGrad.addColorStop(0.15, '#2563eb');
+      rightCrustGrad.addColorStop(1, '#1e3a8a'); // Cold older crust
+      ctx.fillStyle = rightCrustGrad;
+      ctx.fillRect(rightPlateX, oceanY, w - rightPlateX, crustThick);
+      
+      // Conveyor visual fractures on Right Plate
+      const rightMove = state.divergent.offset % 120;
+      for (let fx = rightPlateX + rightMove; fx < w; fx += 120) {
+        ctx.beginPath();
+        ctx.moveTo(fx, oceanY);
+        ctx.lineTo(fx + 10, oceanY + crustThick + lithoThick);
+        ctx.stroke();
+      }
+      ctx.restore();
+      
+      // Draw Ocean Water Above
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, oceanY);
+      oceanGrad.addColorStop(0, 'rgba(14, 116, 144, 0.3)');
+      oceanGrad.addColorStop(0.9, 'rgba(8, 51, 68, 0.7)');
+      oceanGrad.addColorStop(1, '#022c22'); // glowing magma interactions
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, w, oceanY);
+      
+      // Red magma glow in central rift
+      const riftGlow = ctx.createRadialGradient(cx, oceanY + 10, 2, cx, oceanY + 10, 30);
+      riftGlow.addColorStop(0, '#fff');
+      riftGlow.addColorStop(0.3, '#ea580c');
+      riftGlow.addColorStop(0.7, '#991b1b');
+      riftGlow.addColorStop(1, 'transparent');
+      ctx.fillStyle = riftGlow;
+      ctx.beginPath();
+      ctx.arc(cx, oceanY + 10, 30, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Draw Motion Arrows
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      drawArrow(cx - 100, oceanY - 35, cx - 170, oceanY - 35, 8); // left arrow
+      drawArrow(cx + 100, oceanY - 35, cx + 170, oceanY - 35, 8); // right arrow
+      
+      // Hotspots setup
+      labelsHotspots = [
+        { x: cx - 180, y: oceanY + 12, label: 'Oceanic Crust', desc: 'Dense basaltic rock forming the sea floor. Thinner than continental crust.' },
+        { x: cx, y: oceanY + 8, label: 'Rift Valley / Ridge', desc: 'Central crack where plates diverge. Fresh magma cools here to create new crust.' },
+        { x: cx - 150, y: oceanY + 50, label: 'Lithosphere Mantle', desc: 'Rigid upper mantle layer that rides atop the fluid asthenosphere.' },
+        { x: cx, y: h * 0.75, label: 'Asthenosphere', desc: 'Highly viscous, flowing region of the upper mantle driven by convection.' },
+        { x: cx - 120, y: h * 0.75 - 40, label: 'Convection Loop', desc: 'Thermal currents of rising heat that drag tectonic plates apart.' }
+      ];
+    }
+
+    // --- 2. CONVERGENT RENDERER ---
+    // A. Subduction Zone
+    function drawSubduction() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      
+      const oceanY = h * 0.42;
+      const continentY = h * 0.35;
+      const trenchX = w * 0.48;
+      
+      // Deep Asthenosphere Mantle
+      ctx.fillStyle = '#2d0606';
+      ctx.fillRect(0, oceanY, w, h - oceanY);
+      
+      if (state.showConvection) {
+        // Dragging oceanic plate down to subduction zone
+        drawConvectionCells(trenchX - 160, h * 0.72, 55, false); // CCW cell
+      }
+      
+      // Melting Slab Magma Chambers
+      const slabMeltX = trenchX + 160;
+      const slabMeltY = h * 0.75;
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+      ctx.beginPath();
+      ctx.arc(slabMeltX, slabMeltY, 55, 0, Math.PI*2);
+      ctx.fill();
+      
+      // Core rising magma pockets
+      const magmaChamberGrad = ctx.createRadialGradient(slabMeltX, slabMeltY - 15, 5, slabMeltX, slabMeltY - 15, 30);
+      magmaChamberGrad.addColorStop(0, '#fde047');
+      magmaChamberGrad.addColorStop(0.5, '#ea580c');
+      magmaChamberGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = magmaChamberGrad;
+      ctx.beginPath();
+      ctx.arc(slabMeltX, slabMeltY - 15, 35, 0, Math.PI*2);
+      ctx.fill();
+      
+      // Conduit line to Volcano
+      const volcanoBaseX = trenchX + 170;
+      const volcanoTopY = continentY - 26;
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(slabMeltX, slabMeltY - 25);
+      ctx.quadraticCurveTo(volcanoBaseX - 30, h * 0.55, volcanoBaseX, volcanoTopY);
+      ctx.stroke();
+      
+      // DRAW PLATES:
+      // Left Oceanic Plate (subducting)
+      ctx.save();
+      const oCrust = 15;
+      const oLitho = 45;
+      
+      // Subduction slope coordinates:
+      // Plate bends downward starting at trenchX
+      const bendSlope = 0.65;
+      
+      ctx.fillStyle = '#334155'; // Lithosphere
+      ctx.beginPath();
+      ctx.moveTo(0, oceanY + oCrust);
+      ctx.lineTo(trenchX, oceanY + oCrust);
+      // Bend down
+      ctx.lineTo(w, oceanY + oCrust + (w - trenchX) * bendSlope);
+      ctx.lineTo(w, oceanY + oCrust + oLitho + (w - trenchX) * bendSlope);
+      ctx.lineTo(trenchX, oceanY + oCrust + oLitho);
+      ctx.lineTo(0, oceanY + oCrust + oLitho);
+      ctx.closePath();
+      ctx.fill();
+      
+      ctx.fillStyle = '#1e3a8a'; // Crust
+      ctx.beginPath();
+      ctx.moveTo(0, oceanY);
+      ctx.lineTo(trenchX, oceanY);
+      ctx.lineTo(w, oceanY + (w - trenchX) * bendSlope);
+      ctx.lineTo(w, oceanY + oCrust + (w - trenchX) * bendSlope);
+      ctx.lineTo(trenchX, oceanY + oCrust);
+      ctx.lineTo(0, oceanY + oCrust);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Movement marks on subducting plate
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 2;
+      const slideDist = (state.convergentSubduction.offset) % 70;
+      for (let sx = trenchX - slideDist; sx > 0; sx -= 70) {
+        ctx.beginPath();
+        ctx.moveTo(sx, oceanY);
+        ctx.lineTo(sx, oceanY + oCrust + oLitho);
+        ctx.stroke();
+      }
+      
+      // Draw subducting marks on the bent section
+      ctx.save();
+      ctx.translate(trenchX, oceanY);
+      // Rotate to match bend slope
+      ctx.rotate(Math.atan(bendSlope));
+      const bentSlideDist = (state.convergentSubduction.offset) % 70;
+      const maxBentLen = (w - trenchX) / Math.cos(Math.atan(bendSlope));
+      for (let sx = bentSlideDist; sx < maxBentLen; sx += 70) {
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, oCrust + oLitho);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+      
+      // Right Continental Plate (Overriding)
+      ctx.save();
+      const cCrust = 45;
+      const cLitho = 75;
+      
+      // Lithosphere
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(trenchX + 35, oceanY + cCrust);
+      ctx.lineTo(w, oceanY + cCrust); // Wait, continental surface is higher
+      ctx.lineTo(w, continentY + cCrust + cLitho);
+      ctx.lineTo(trenchX + 45, continentY + cCrust + cLitho);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Crust base (tan/brown)
+      const continentGrad = ctx.createLinearGradient(trenchX + 30, continentY, w, continentY);
+      continentGrad.addColorStop(0, '#5c4010');
+      continentGrad.addColorStop(0.3, '#78350f');
+      continentGrad.addColorStop(1, '#451a03');
+      ctx.fillStyle = continentGrad;
+      ctx.beginPath();
+      ctx.moveTo(trenchX + 30, oceanY);
+      ctx.lineTo(w, continentY); // Surface is flat-ish to the right
+      ctx.lineTo(w, continentY + cCrust);
+      ctx.lineTo(trenchX + 35, oceanY + cCrust);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Top Green field
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath();
+      ctx.moveTo(trenchX + 30, oceanY);
+      ctx.lineTo(w, continentY);
+      ctx.lineTo(w, continentY + 6);
+      ctx.lineTo(trenchX + 30 + 5, oceanY + 6);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Volcano Drawing
+      const vx = volcanoBaseX;
+      const vy = volcanoTopY;
+      ctx.fillStyle = '#451a03'; // Volcano mountain
+      ctx.beginPath();
+      ctx.moveTo(vx - 60, continentY);
+      ctx.lineTo(vx - 10, vy);
+      ctx.lineTo(vx + 10, vy);
+      ctx.lineTo(vx + 60, continentY);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Snowy Peak on Volcano
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.moveTo(vx - 22, continentY - 14);
+      ctx.lineTo(vx - 10, vy);
+      ctx.lineTo(vx + 10, vy);
+      ctx.lineTo(vx + 22, continentY - 14);
+      ctx.lineTo(vx + 10, continentY - 10);
+      ctx.lineTo(vx, continentY - 14);
+      ctx.lineTo(vx - 10, continentY - 10);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Volcano Lava Vent Glow
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(vx, vy, 8, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.restore();
+      
+      // Seawater filling the Trench
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      oceanGrad.addColorStop(0, 'rgba(14, 116, 144, 0.35)');
+      oceanGrad.addColorStop(0.6, 'rgba(8, 51, 68, 0.7)');
+      oceanGrad.addColorStop(0.85, 'rgba(8, 51, 68, 0.9)');
+      oceanGrad.addColorStop(1, 'transparent'); // Blend into mantle
+      ctx.fillStyle = oceanGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(trenchX + 35, 0);
+      ctx.lineTo(trenchX + 35, oceanY);
+      ctx.lineTo(trenchX, oceanY);
+      ctx.lineTo(0, oceanY);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Friction stresses visual at contact boundary
+      const stressGlow = ctx.createRadialGradient(trenchX + 45, oceanY + 30, 2, trenchX + 45, oceanY + 30, 25);
+      stressGlow.addColorStop(0, 'rgba(239, 68, 68, 0.8)');
+      stressGlow.addColorStop(0.5, 'rgba(249, 115, 22, 0.4)');
+      stressGlow.addColorStop(1, 'transparent');
+      ctx.fillStyle = stressGlow;
+      ctx.beginPath();
+      ctx.arc(trenchX + 45, oceanY + 30, 25, 0, Math.PI*2);
+      ctx.fill();
+      
+      // Draw Motion Arrows
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      drawArrow(80, oceanY - 25, 140, oceanY - 25, 8); // Oceanic plate pushes right
+      drawArrow(w - 60, continentY - 25, w - 120, continentY - 25, 8); // Continental plate pushes left/stationary
+      
+      // Hotspots setup
+      labelsHotspots = [
+        { x: 120, y: oceanY + 7, label: 'Oceanic Plate', desc: 'Thin and dense plate composed mostly of basaltic rock, sinking easily.' },
+        { x: trenchX - 10, y: oceanY + 15, label: 'Oceanic Trench', desc: 'A deep depression at the seafloor formed where the subducting plate bends down.' },
+        { x: trenchX + 80, y: oceanY + 50, label: 'Subduction Zone', desc: 'The boundary interface where the oceanic plate slides underneath the continent.' },
+        { x: w - 80, y: continentY - 12, label: 'Continental Plate', desc: 'Thick, buoyant plate composed of granite rocks. It floats too well to sink.' },
+        { x: volcanoBaseX + 65, y: volcanoTopY + 15, label: 'Volcanic Arc', desc: 'A chain of volcanic mountains formed by melting mantle slab fluids rising up.' },
+        { x: slabMeltX, y: slabMeltY, label: 'Magma Generation', desc: 'Water released from subducting oceanic rock lowers the melting point of mantle rock.' }
+      ];
+    }
+
+    // B. Continental Collision
+    function drawCollision() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      
+      const surfaceY = h * 0.42;
+      const cx = w / 2;
+      const cCrust = 45;
+      const cLitho = 75;
+      
+      // Mantle Base (Deep asthenosphere)
+      ctx.fillStyle = '#1e0505';
+      ctx.fillRect(0, surfaceY, w, h - surfaceY);
+      
+      if (state.showConvection) {
+        // Two cells pulling plates together to collision zone
+        drawConvectionCells(cx - 150, h * 0.72, 60, true);
+        drawConvectionCells(cx + 150, h * 0.72, 60, false);
+      }
+      
+      // Plate roots pushing down (Crustal Root)
+      const mountGrow = state.convergentCollision.mountainGrowHeight;
+      const rootOffset = mountGrow * 0.8;
+      
+      // Underneath Mantle Layers
+      ctx.fillStyle = '#475569'; // Lithospheric mantle Left
+      ctx.fillRect(0, surfaceY + cCrust, cx - 30, cLitho);
+      ctx.fillStyle = '#475569'; // Lithospheric mantle Right
+      ctx.fillRect(cx + 30, surfaceY + cCrust, w - (cx + 30), cLitho);
+      
+      // Draw Uplifted Crustal Root bulging down
+      const rootGrad = ctx.createLinearGradient(cx - 100, surfaceY, cx + 100, surfaceY);
+      rootGrad.addColorStop(0, '#5c4010');
+      rootGrad.addColorStop(0.5, '#291802'); // compressed thick root
+      rootGrad.addColorStop(1, '#5c4010');
+      ctx.fillStyle = rootGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 80, surfaceY + cCrust);
+      ctx.bezierCurveTo(cx - 50, surfaceY + cCrust + rootOffset * 1.5, cx + 50, surfaceY + cCrust + rootOffset * 1.5, cx + 80, surfaceY + cCrust);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Left Plate (rigid)
+      ctx.fillStyle = '#5c4010';
+      ctx.fillRect(0, surfaceY, cx - 80, cCrust);
+      ctx.fillStyle = '#166534'; // Grass top
+      ctx.fillRect(0, surfaceY, cx - 80, 8);
+      
+      // Right Plate (rigid)
+      ctx.fillStyle = '#5c4010';
+      ctx.fillRect(cx + 80, surfaceY, w - (cx + 80), cCrust);
+      ctx.fillStyle = '#166534'; // Grass top
+      ctx.fillRect(cx + 80, surfaceY, w - (cx + 80), 8);
+      
+      // Draw Folding/Deforming Mountains (compressed center)
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.moveTo(cx - 85, surfaceY);
+      
+      // Buckled mountain silhouette
+      ctx.lineTo(cx - 65, surfaceY - mountGrow * 0.35);
+      ctx.lineTo(cx - 50, surfaceY - mountGrow * 0.2);
+      ctx.lineTo(cx - 30, surfaceY - mountGrow * 0.7);
+      ctx.lineTo(cx - 10, surfaceY - mountGrow * 0.45);
+      
+      // Central high peak
+      ctx.lineTo(cx, surfaceY - mountGrow);
+      
+      ctx.lineTo(cx + 15, surfaceY - mountGrow * 0.55);
+      ctx.lineTo(cx + 35, surfaceY - mountGrow * 0.85);
+      ctx.lineTo(cx + 50, surfaceY - mountGrow * 0.3);
+      ctx.lineTo(cx + 70, surfaceY - mountGrow * 0.5);
+      ctx.lineTo(cx + 85, surfaceY);
+      
+      // Close bottom block
+      ctx.lineTo(cx + 80, surfaceY + cCrust);
+      ctx.lineTo(cx - 80, surfaceY + cCrust);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Snowy Caps on growing high peaks (only draw if mountain is tall enough)
+      if (mountGrow > 15) {
+        ctx.fillStyle = '#f8fafc';
+        // Central Peak cap
+        ctx.beginPath();
+        ctx.moveTo(cx, surfaceY - mountGrow);
+        ctx.lineTo(cx - 10, surfaceY - mountGrow * 0.7);
+        ctx.lineTo(cx - 3, surfaceY - mountGrow * 0.72);
+        ctx.lineTo(cx + 5, surfaceY - mountGrow * 0.68);
+        ctx.lineTo(cx + 8, surfaceY - mountGrow * 0.73);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Secondary Peak cap
+        ctx.beginPath();
+        ctx.moveTo(cx + 35, surfaceY - mountGrow * 0.85);
+        ctx.lineTo(cx + 25, surfaceY - mountGrow * 0.65);
+        ctx.lineTo(cx + 42, surfaceY - mountGrow * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(cx - 30, surfaceY - mountGrow * 0.7);
+        ctx.lineTo(cx - 38, surfaceY - mountGrow * 0.5);
+        ctx.lineTo(cx - 22, surfaceY - mountGrow * 0.52);
+        ctx.closePath();
+        ctx.fill();
+      }
+      
+      // Draw Thrust Fault Lines inside compressed zone
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      
+      // Diagonal fault slices
+      ctx.beginPath();
+      ctx.moveTo(cx - 60, surfaceY + cCrust);
+      ctx.lineTo(cx - 20, surfaceY - mountGrow * 0.2);
+      ctx.moveTo(cx + 60, surfaceY + cCrust);
+      ctx.lineTo(cx + 10, surfaceY - mountGrow * 0.3);
+      ctx.moveTo(cx - 10, surfaceY + cCrust);
+      ctx.lineTo(cx + 15, surfaceY - mountGrow * 0.6);
+      ctx.stroke();
+      
+      // Draw Collision Arrows
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      drawArrow(80, surfaceY - 25, 140, surfaceY - 25, 8);
+      drawArrow(w - 80, surfaceY - 25, w - 140, surfaceY - 25, 8);
+      
+      // Hotspots setup
+      labelsHotspots = [
+        { x: 100, y: surfaceY + 20, label: 'Continental Crust', desc: 'Thick granitic crust. Highly buoyant, meaning it resists subducting into the mantle.' },
+        { x: cx, y: surfaceY - mountGrow - 10, label: 'Uplifting Peaks', desc: 'Compressed land crumpling skyward, creating high mountain chains like the Himalayas.' },
+        { x: cx - 40, y: surfaceY + 15, label: 'Thrust Faults', desc: 'Fractures in the colliding zone where blocks of rock are pushed over one another.' },
+        { x: cx, y: surfaceY + cCrust + rootOffset * 0.8, label: 'Crustal Root', desc: 'Thickened crust extending downwards into the mantle to support massive mountain heights.' },
+        { x: cx + 140, y: h * 0.78, label: 'Lithosphere Mantle', desc: 'Rigid rock plates carrying the continental landmasses forward.' }
+      ];
+    }
+
+    // --- 3. TRANSFORM RENDERER ---
+    function drawTransform() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      
+      const cx = w / 2;
+      const cy = h / 2 - 20;
+      
+      // Helper projection function
+      // Projection inputs: x (left-right), y (depth), z (height/elevation)
+      // Produces 2D viewport coordinates
+      function isoProject(x, y, z = 0) {
+        return {
+          x: cx + (x - y) * 0.866,
+          y: cy + (x + y) * 0.43 - z
+        };
+      }
+      
+      const trans = state.transform;
+      
+      // Plates slide displacements
+      // Far Plate (moves to the left along fault plane, i.e., -y offset)
+      // Near Plate (moves to the right along fault plane, i.e., +y offset)
+      const maxDeformX = 140; // Max distance elastic bending reaches
+      
+      // Draw background/sky
+      ctx.fillStyle = '#07090e';
+      ctx.fillRect(0, 0, w, h);
+      
+      // Draw a subtle horizon gradient
+      const horizonGrad = ctx.createLinearGradient(0, 0, 0, cy - 20);
+      horizonGrad.addColorStop(0, '#0c1322');
+      horizonGrad.addColorStop(1, '#07090e');
+      ctx.fillStyle = horizonGrad;
+      ctx.fillRect(0, 0, w, cy + 40);
+      
+      // Let's draw the blocks
+      // Left/Far Block: top face, side faces
+      // Right/Near Block: top face, side faces
+      
+      // Top face Left/Far block: x goes from -180 to 0. y from -120 to 120
+      // When locked: elastic shear curves y
+      
+      function getFarBlockY(x, staticY) {
+        const dist = Math.abs(x);
+        const deformFactor = 1 - Math.exp(-dist / 50);
+        
+        if (trans.isSlipping) {
+          const p = trans.slipProgress;
+          const bentY = staticY - (trans.lockedSlipOffset * 0.15) - (trans.lockedSlipOffset * 0.85 * deformFactor);
+          const straightY = staticY - trans.targetSlipOffset;
+          return bentY * (1 - p) + straightY * p;
+        } else if (trans.fadeResetState !== 'none') {
+          return staticY - trans.lockedSlipOffset;
+        } else {
+          return staticY - (trans.lockedSlipOffset * 0.15) - (trans.lockedSlipOffset * 0.85 * deformFactor);
+        }
+      }
+      
+      function getNearBlockY(x, staticY) {
+        const dist = Math.abs(x);
+        const deformFactor = 1 - Math.exp(-dist / 50);
+        
+        if (trans.isSlipping) {
+          const p = trans.slipProgress;
+          const bentY = staticY + (trans.lockedSlipOffset * 0.15) + (trans.lockedSlipOffset * 0.85 * deformFactor);
+          const straightY = staticY + trans.targetSlipOffset;
+          return bentY * (1 - p) + straightY * p;
+        } else if (trans.fadeResetState !== 'none') {
+          return staticY + trans.lockedSlipOffset;
+        } else {
+          return staticY + (trans.lockedSlipOffset * 0.15) + (trans.lockedSlipOffset * 0.85 * deformFactor);
+        }
+      }
+      
+      // Render Left/Far Block top face
+      ctx.fillStyle = '#1e293b'; // Base gray block
+      ctx.beginPath();
+      // Far-Left Corner
+      let p = isoProject(-160, getFarBlockY(-160, -120));
+      ctx.moveTo(p.x, p.y);
+      // Fault-Far Corner
+      p = isoProject(0, getFarBlockY(0, -120));
+      ctx.lineTo(p.x, p.y);
+      // Fault-Near Corner
+      p = isoProject(0, getFarBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      // Near-Left Corner
+      p = isoProject(-160, getFarBlockY(-160, 120));
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Grass color overlay top face Far Block
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, -120));
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, -120));
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(-160, getFarBlockY(-160, 120));
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Render Right/Near Block top face
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      // Fault-Far Corner
+      p = isoProject(0, getNearBlockY(0, -120));
+      ctx.moveTo(p.x, p.y);
+      // Far-Right Corner
+      p = isoProject(160, getNearBlockY(160, -120));
+      ctx.lineTo(p.x, p.y);
+      // Near-Right Corner
+      p = isoProject(160, getNearBlockY(160, 120));
+      ctx.lineTo(p.x, p.y);
+      // Fault-Near Corner
+      p = isoProject(0, getNearBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Grass color overlay Near block
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, -120));
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, -120));
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120));
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getNearBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // DRAW FEATURES ON PLATES:
+      ctx.save();
+      ctx.globalAlpha = trans.fadeResetOpacity;
+      
+      // 1. The Sheared Highway Road (crossing fault horizontally at staticY = 0)
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      // Far plate half
+      p = isoProject(-160, getFarBlockY(-160, 0));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = -150; rx <= 0; rx += 10) {
+        p = isoProject(rx, getFarBlockY(rx, 0));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Yellow dashed lines for Far half road
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, 0));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = -150; rx <= 0; rx += 10) {
+        p = isoProject(rx, getFarBlockY(rx, 0));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]); // Reset
+      
+      // Near plate half road
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 0));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = 10; rx <= 160; rx += 10) {
+        p = isoProject(rx, getNearBlockY(rx, 0));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Yellow dashed lines for Near half road
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 0));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = 10; rx <= 160; rx += 10) {
+        p = isoProject(rx, getNearBlockY(rx, 0));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      
+      // 2. Linear Fence (orange/brown line with small posts, staticY = -60)
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      // Far plate fence
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, -60));
+      ctx.moveTo(p.x, p.y);
+      for (let fx = -150; fx <= 0; fx += 10) {
+        p = isoProject(fx, getFarBlockY(fx, -60));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Near plate fence
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, -60));
+      ctx.moveTo(p.x, p.y);
+      for (let fx = 10; fx <= 160; fx += 10) {
+        p = isoProject(fx, getNearBlockY(fx, -60));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Fence posts
+      ctx.fillStyle = '#b45309';
+      for (let fx = -160; fx <= 160; fx += 30) {
+        if (fx === 0) continue;
+        const fy = fx < 0 ? getFarBlockY(fx, -60) : getNearBlockY(fx, -60);
+        p = isoProject(fx, fy);
+        ctx.fillRect(p.x - 2, p.y - 6, 4, 8);
+      }
+      
+      // 3. Sheared River (blue line, staticY = 60)
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 8;
+      // Far plate river
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, 60));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = -150; rx <= 0; rx += 15) {
+        p = isoProject(rx, getFarBlockY(rx, 60));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Near plate river
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 60));
+      ctx.moveTo(p.x, p.y);
+      for (let rx = 15; rx <= 160; rx += 15) {
+        p = isoProject(rx, getNearBlockY(rx, 60));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      
+      // Draw Trees on surfaces
+      drawIsometricTree(-120, -30, getFarBlockY);
+      drawIsometricTree(-80, 80, getFarBlockY);
+      drawIsometricTree(80, -90, getNearBlockY);
+      drawIsometricTree(120, 20, getNearBlockY);
+      ctx.restore();
+      
+      // DRAW BLOCK FRONT/SIDE FACES (CROSS SECTION)
+      const blockDepth = 90;
+      
+      // 1. Far Block Side Face (Left edge)
+      // Coordinates of top corner: (-160, getFarBlockY(-160, 120))
+      // It is far to the left, we only draw the front face for perspective simplicity
+      
+      // 2. Far Block Front Face (where it meets the fault plane)
+      // Since it's against the near block, we don't draw it unless they slide.
+      
+      // 3. Left Block Front Face (cross section exposed at near edge y=120)
+      ctx.fillStyle = '#451a03'; // Brown crust layer
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, 120));
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      // Go down block depth
+      p = isoProject(0, getFarBlockY(0, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(-160, getFarBlockY(-160, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Lower Mantle layer under Left front face
+      ctx.fillStyle = '#7f1d1d'; // Red magma mantle
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, 120), 30); // 30px down crust
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(-160, getFarBlockY(-160, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Lithosphere boundary line on front face
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      p = isoProject(-160, getFarBlockY(-160, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      
+      // 4. Right Block Front Face (exposed at near edge y=120)
+      ctx.fillStyle = '#5c2d13'; // Crust crustal layer
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 120));
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120));
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getNearBlockY(0, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Lower Mantle under Right face
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 120), 30);
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(0, getNearBlockY(0, 120), blockDepth);
+      ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+      
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.beginPath();
+      p = isoProject(0, getNearBlockY(0, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      p = isoProject(160, getNearBlockY(160, 120), 30);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      
+      // DRAW STRESS GLOW PULSING AT FAULT (x=0)
+      const faultStressIntensity = trans.stress;
+      const stressPulse = Math.sin(Date.now() / 150) * 0.15 + 0.85;
+      
+      ctx.strokeStyle = `rgba(239, 68, 68, ${faultStressIntensity * 0.8 * stressPulse})`;
+      ctx.lineWidth = 4 + faultStressIntensity * 5;
+      
+      ctx.beginPath();
+      // Draw along fault line
+      p = isoProject(0, getFarBlockY(0, -120));
+      ctx.moveTo(p.x, p.y);
+      p = isoProject(0, getFarBlockY(0, 120));
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      
+      // Highlight Epicenter during slip
+      if (trans.isSlipping) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        const epicenter = isoProject(0, 0);
+        ctx.arc(epicenter.x, epicenter.y, 10, 0, Math.PI*2);
+        ctx.fill();
+      }
+      
+      // Dynamic Motion arrows for shearing direction
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      const arrowFar = isoProject(-110, -50);
+      const arrowNear = isoProject(110, 50);
+      // Far plate slides leftwards/backwards (down/left in screen coords)
+      drawArrow(arrowFar.x, arrowFar.y - 10, arrowFar.x - 30, arrowFar.y + 5, 6);
+      // Near plate slides rightwards/forwards (up/right in screen coords)
+      drawArrow(arrowNear.x, arrowNear.y + 10, arrowNear.x + 30, arrowNear.y - 5, 6);
+      
+      // Hotspots setup
+      const fLineP = isoProject(0, -20);
+      labelsHotspots = [
+        { x: fLineP.x, y: fLineP.y, label: 'Fault Line', desc: 'The fracture line where plates meet. Motion here is horizontal shearing.' },
+        { x: isoProject(-100, getFarBlockY(-100, 0)).x, y: isoProject(-100, getFarBlockY(-100, 0)).y - 12, label: 'Displaced Highway', desc: 'Offset road illustrating the sudden slip displacement caused by earthquake energy.' },
+        { x: isoProject(-130, -110).x, y: isoProject(-130, -110).y, label: 'Far Plate', desc: 'Tectonic block sliding horizontally away/left relative to the adjacent block.' },
+        { x: isoProject(130, 110).x, y: isoProject(130, 110).y, label: 'Near Plate', desc: 'Tectonic block sliding horizontally forward/right relative to the adjacent block.' },
+        { x: isoProject(0, getNearBlockY(0, 120), 15).x, y: isoProject(0, getNearBlockY(0, 120), 15).y, label: 'Lithosphere', desc: 'The solid crustal block shear-scraping along the vertical fault plane.' }
+      ];
+      
+      // Localized helper to draw a simple 3D tree
+      function drawIsometricTree(tx, ty, blockYFunc) {
+        const tY = blockYFunc(tx, ty);
+        const base = isoProject(tx, tY);
+        
+        // Trunk
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(base.x - 1.5, base.y - 10, 3, 10);
+        
+        // Foliage bubble
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.arc(base.x, base.y - 14, 6, 0, Math.PI*2);
+        ctx.fill();
+        
+        ctx.fillStyle = '#047857';
+        ctx.beginPath();
+        ctx.arc(base.x - 2, base.y - 16, 4, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    // --- CONVECTION DRAWER UTILS ---
+    function drawConvectionCells(cx, cy, r, isClockwise) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 10]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]); // Reset
+      
+      // Moving arrow indicator
+      const time = Date.now() / 2500 * state.speed;
+      const angle = isClockwise ? time : -time;
+      
+      const arrowX = cx + r * Math.cos(angle);
+      const arrowY = cy + r * Math.sin(angle);
+      
+      // Tangent angle
+      const tangent = isClockwise ? angle + Math.PI / 2 : angle - Math.PI / 2;
+      
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.6)';
+      ctx.save();
+      ctx.translate(arrowX, arrowY);
+      ctx.rotate(tangent);
+      drawArrow(0, 0, 12, 0, 5);
+      ctx.restore();
+    }
+
+    function drawArrow(x1, y1, x2, y2, arrowSize) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = 2.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - arrowSize * Math.cos(angle - Math.PI / 6), y2 - arrowSize * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - arrowSize * Math.cos(angle + Math.PI / 6), y2 - arrowSize * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // --- DRAW PARTICLES ---
+    function drawParticles() {
+      for (const p of state.particles) {
+        if (p.type === 'magma') {
+          // Yellow-orange magma blobs
+          const lifeRatio = p.life / p.maxLife;
+          const alpha = 1.0 - lifeRatio;
+          ctx.fillStyle = `rgba(249, 115, 22, ${alpha * 0.85})`;
+          ctx.shadowColor = '#ea580c';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0; // reset
+        } else if (p.type === 'eruption-smoke') {
+          // Dark ash smoke columns
+          const lifeRatio = p.life / p.maxLife;
+          const alpha = 0.45 * (1.0 - lifeRatio);
+          ctx.fillStyle = `rgba(71, 85, 105, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.type === 'eruption-spark') {
+          // Fire sparks throwing from volcano
+          const lifeRatio = p.life / p.maxLife;
+          const alpha = 1.0 - lifeRatio;
+          ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+          ctx.shadowColor = '#ef4444';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+    }
+
+    // --- DRAW SEISMIC SHOCKWAVES ---
+    function drawSeismicWaves() {
+      for (const w of state.seismicWaves) {
+        if (w.radius < 0) continue;
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 3 * w.alpha;
+        ctx.beginPath();
+        // Dynamic squashed circle for transform's isometric view
+        if (state.activeBoundary === 'transform') {
+          ctx.ellipse(w.x, w.y, w.radius, w.radius * 0.5, 0, 0, Math.PI*2);
+        } else {
+          ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // --- DRAW INTERACTIVE HUD ANNOTATIONS ---
+    function drawHUDLabels() {
+      for (const l of labelsHotspots) {
+        const isHovered = (state.hoveredLabel && state.hoveredLabel.label === l.label);
+        
+        ctx.save();
+        // Draw pulse anchor circle
+        const pulse = Math.sin(Date.now() / 200) * 2;
+        ctx.fillStyle = isHovered ? 'rgba(59, 130, 246, 0.4)' : 'rgba(255, 255, 255, 0.15)';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 10 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = isHovered ? '#60a5fa' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Draw Leader line
+        ctx.strokeStyle = isHovered ? '#60a5fa' : 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(l.x, l.y - 25);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        // Draw Label Card Background
+        const labelText = l.label;
+        ctx.font = '500 11px Outfit, sans-serif';
+        const txtWidth = ctx.measureText(labelText).width;
+        
+        const cardW = txtWidth + 16;
+        const cardH = 20;
+        const cardX = l.x - cardW / 2;
+        const cardY = l.y - 45;
+        
+        ctx.fillStyle = isHovered ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.8)';
+        ctx.strokeStyle = isHovered ? '#60a5fa' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        
+        // Rounded rect
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, 4);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Text inside card
+        ctx.fillStyle = isHovered ? '#60a5fa' : '#cbd5e1';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, l.x, cardY + cardH / 2);
+        
+        ctx.restore();
+      }
+    }
+
+    // --- INTERACTIVE ANNOTATION HOVERS ---
+    function handleCanvasMouseMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      
+      let found = null;
+      for (const l of labelsHotspots) {
+        // Hit test: check closeness to label node anchor or label card itself
+        const d = Math.hypot(mouseX - l.x, mouseY - (l.y - 35));
+        if (d < 30 || Math.hypot(mouseX - l.x, mouseY - l.y) < 15) {
+          found = l;
+          break;
+        }
+      }
+      
+      const tooltip = document.getElementById('info-tooltip');
+      
+      if (found) {
+        state.hoveredLabel = found;
+        canvas.style.cursor = 'help';
+        
+        tooltip.innerHTML = `<strong style="color: var(--accent-blue); display:block; margin-bottom: 2px;">${found.label}</strong>${found.desc}`;
+        tooltip.style.display = 'block';
+        
+        // Position tooltip near the point
+        tooltip.style.left = (e.clientX - rect.left + 15) + 'px';
+        tooltip.style.top = (e.clientY - rect.top - 15) + 'px';
+      } else {
+        state.hoveredLabel = null;
+        canvas.style.cursor = 'crosshair';
+        tooltip.style.display = 'none';
+      }
+    }
+
+    // --- QUIZ IMPLEMENTATION ---
+    const quizData = [
+      {
+        question: "Divergent boundaries are primarily driven by which type of geological force?",
+        options: ["Compressional Stress", "Tensional Stress (Pulling Apart)", "Shear Stress"],
+        correctIndex: 1,
+        feedback: "Tensional stress pulls tectonic plates apart, allowing magma to rise and form a divergent rift."
+      },
+      {
+        question: "What prominent feature forms when a dense oceanic plate collides with a buoyant continental plate?",
+        options: ["A Transform Fault Line", "A High folding Mountain Range", "A Deep Oceanic Trench & Volcanic Arc"],
+        correctIndex: 2,
+        feedback: "The denser oceanic plate bends and subducts below the continental plate, creating a deep-sea trench and active coastal volcanoes."
+      },
+      {
+        question: "The famous San Andreas Fault in California represents which tectonic boundary type?",
+        options: ["Divergent Boundary", "Convergent Boundary", "Transform Boundary"],
+        correctIndex: 2,
+        feedback: "The San Andreas Fault is a transform plate boundary where the Pacific and North American plates shear past each other horizontally."
+      },
+      {
+        question: "Where is brand new oceanic crust continuously being generated?",
+        options: ["Mid-Oceanic Ridges / Rift Valleys", "Deep Subduction Trenches", "Transform Fault Epicenters"],
+        correctIndex: 0,
+        feedback: "Magma rises through rift valleys at mid-oceanic ridges, cools upon meeting water, and solidifies into new oceanic basalt crust."
+      }
+    ];
+
+    let currentQuizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function initQuiz() {
+      currentQuizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const container = document.getElementById('quiz-container');
+      
+      if (currentQuizIndex >= quizData.length) {
+        // Render final score screen
+        container.innerHTML = `
+          <div class="quiz-score-card">
+            <span class="quiz-score-val">${quizScore} / ${quizData.length}</span>
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">
+              ${quizScore === quizData.length ? 'Excellent work! You are a master geologist.' : 'Good try! Reset the quiz to practice again.'}
+            </p>
+            <button class="action-btn" style="--btn-color-start: #10b981; --btn-color-end: #047857; --btn-glow: rgba(16, 185, 129, 0.3);" onclick="initQuiz()">
+              Restart Quiz
+            </button>
+          </div>
+        `;
+        return;
+      }
+      
+      const q = quizData[currentQuizIndex];
+      quizAnswered = false;
+      
+      let optionsHTML = '';
+      q.options.forEach((opt, idx) => {
+        optionsHTML += `
+          <button class="quiz-option-btn" onclick="submitQuizAnswer(this, ${idx})">
+            ${opt}
+          </button>
+        `;
+      });
+      
+      container.innerHTML = `
+        <div class="quiz-question">
+          <strong>Q${currentQuizIndex + 1}:</strong> ${q.question}
+        </div>
+        <div class="quiz-options">
+          ${optionsHTML}
+        </div>
+        <div class="quiz-feedback" id="quiz-feedback-box">
+          ${q.feedback}
+        </div>
+        <button class="action-btn" id="quiz-next-btn" style="display:none;" onclick="nextQuizQuestion()">
+          Next Question &rarr;
+        </button>
+      `;
+    }
+
+    function submitQuizAnswer(btn, index) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      
+      const q = quizData[currentQuizIndex];
+      const isCorrect = (index === q.correctIndex);
+      
+      // Style chosen button
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      
+      // If incorrect, show where the correct one was
+      if (!isCorrect) {
+        const optionButtons = document.querySelectorAll('.quiz-option-btn');
+        optionButtons[q.correctIndex].classList.add('correct');
+        quizScore = quizScore; // no change
+      } else {
+        quizScore++;
+      }
+      
+      // Reveal feedback & next button
+      document.getElementById('quiz-feedback-box').classList.add('show');
+      document.getElementById('quiz-next-btn').style.display = 'flex';
+    }
+
+    function nextQuizQuestion() {
+      currentQuizIndex++;
+      renderQuizQuestion();
+    }
+
+  </script>
+</body>
+</html>
